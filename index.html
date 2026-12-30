@@ -118,9 +118,17 @@ input:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--blue);o
       <div class="stat"><small>Plan</small><b id="p-plan"></b></div>
       <div class="stat"><small>Consultas disponibles hoy</small><b id="p-rest"></b></div>
       <div class="stat"><small>Tu suscripción</small><b id="p-vence"></b></div>
+      <div class="stat"><small>Páginas publicadas</small><b id="p-pages">—</b></div>
     </div>
     <div class="tools">
-      <div class="tool"><h3>Páginas web automáticas</h3><p>Genera la página de tu negocio a partir de unos datos.</p><a class="btn ghost" href="/generador.html" style="display:inline-block;text-decoration:none;margin-top:0">Abrir</a></div>
+      <div class="tool">
+        <h3>Páginas web automáticas</h3>
+        <p>Genera la página de tu negocio a partir de unos datos.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn ghost" href="/generador.html" style="display:inline-block;text-decoration:none;margin-top:0">Crear nueva</a>
+          <a class="btn ghost" href="/generador.html?mode=list" style="display:inline-block;text-decoration:none;margin-top:0">Mis páginas (<span id="p-pages-count">0</span>)</a>
+        </div>
+      </div>
       <div class="tool"><h3>Convertidor de archivos</h3><p>Cambia el formato de tus imágenes y documentos.</p><a class="btn ghost" href="/convertidor.html" style="display:inline-block;text-decoration:none;margin-top:0">Abrir</a></div>
       <div class="tool"><h3>Asistente de IA</h3><p>Haz consultas y recibe respuestas para tu negocio.</p><a class="btn ghost" href="/asistente.html" style="display:inline-block;text-decoration:none;margin-top:0">Abrir</a></div>
       <div class="tool"><h3>Asistente de redes sociales</h3><p>Crea publicaciones para tus redes y tu página.</p><span class="tag">Próximamente</span></div>
@@ -129,7 +137,6 @@ input:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--blue);o
 </main>
 
 <script>
-// Cambia esta URL si tu n8n cambia de dirección.
 const API = 'https://core.localclick.com.mx/webhook';
 const $ = s => document.querySelector(s);
 let modo = 'clave', sesionToken = null;
@@ -158,6 +165,23 @@ function fechaLegible(txt){
   return f.toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'}) + (dias >= 0 ? ' · ' + dias + (dias === 1 ? ' día' : ' días') : '');
 }
 
+// ---- Contar páginas del usuario ----
+async function cargarPaginasCount(){
+  try{
+    const r = await fetch(API + '/page-list', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({token: sesionToken})
+    });
+    const d = await r.json().catch(()=>({}));
+    const n = (d && d.paginas) ? d.paginas.length : 0;
+    document.getElementById('p-pages').textContent = n;
+    document.getElementById('p-pages-count').textContent = n;
+  }catch(e){
+    document.getElementById('p-pages').textContent = '—';
+  }
+}
+
 function mostrarPanel(d){
   sesionToken = d.token;
   try{ sessionStorage.setItem('nlc_token', d.token); }catch(e){}
@@ -167,6 +191,7 @@ function mostrarPanel(d){
   $('#p-rest').textContent = d.consultas_restantes;
   $('#p-vence').textContent = fechaLegible(d.vence);
   vista('panel');
+  cargarPaginasCount();
 }
 
 // Pestañas
